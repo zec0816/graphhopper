@@ -1,0 +1,84 @@
+Tree-sitter 0.27.0 / Java grammar 0.23.5
+Commit: 0fbbee79d243b97cf6131272a002e1eedb73539a
+Production Java files parsed: 693
+Files with emitted evidence and parse errors: 0
+
+[Attribution surface]
+core/src/main/java/com/graphhopper/GraphHopperConfig.java:97  GraphHopperConfig.getCopyrights declaration
+core/src/main/java/com/graphhopper/GraphHopperConfig.java:101  GraphHopperConfig.setCopyrights declaration
+core/src/main/java/com/graphhopper/reader/dem/ElevationProvider.java:48  ElevationProvider.init declaration
+core/src/main/java/com/graphhopper/reader/dem/ElevationProvider.java:53  ElevationProvider.getEle declaration
+core/src/main/java/com/graphhopper/reader/dem/ElevationProvider.java:59  ElevationProvider.getEle declaration
+core/src/main/java/com/graphhopper/reader/dem/ElevationProvider.java:66  ElevationProvider.canInterpolate declaration
+core/src/main/java/com/graphhopper/reader/dem/ElevationProvider.java:71  ElevationProvider.release declaration
+web-bundle/src/main/java/com/graphhopper/resources/InfoResource.java:47  InfoResource field typed GraphHopperConfig
+web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java:46  IsochroneResource field typed GraphHopperConfig
+web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java:144  IsochroneResource.doGet -> config.getCopyrights()
+web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java:161  IsochroneResource.doGet -> config.getCopyrights()
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:67  MapMatchingResource field typed GraphHopperConfig
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:179  MapMatchingResource.match -> ResponsePathSerializer.jsonObject()
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:179  MapMatchingResource.match -> new ResponsePathSerializer.Info(...)
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:179  MapMatchingResource.match -> config.getCopyrights()
+web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java:66  PtIsochroneResource field typed GraphHopperConfig
+web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java:202  PtIsochroneResource.doGet -> config.getCopyrights()
+web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java:220  PtIsochroneResource.wrap -> config.getCopyrights()
+web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java:50  PtRouteResource field typed GraphHopperConfig
+web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java:100  PtRouteResource.route -> ResponsePathSerializer.jsonObject()
+web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java:100  PtRouteResource.route -> new ResponsePathSerializer.Info(...)
+web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java:100  PtRouteResource.route -> config.getCopyrights()
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:62  RouteResource field typed GraphHopperConfig
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:179  RouteResource.doGet -> ResponsePathSerializer.jsonObject()
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:179  RouteResource.doGet -> new ResponsePathSerializer.Info(...)
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:179  RouteResource.doGet -> config.getCopyrights()
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:228  RouteResource.doPost -> ResponsePathSerializer.jsonObject()
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:228  RouteResource.doPost -> new ResponsePathSerializer.Info(...)
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:228  RouteResource.doPost -> config.getCopyrights()
+
+[Import and startup]
+core/src/main/java/com/graphhopper/GraphHopper.java:550  GraphHopper.init -> createElevationProvider()
+core/src/main/java/com/graphhopper/GraphHopper.java:551  GraphHopper.init -> setElevationProvider()
+core/src/main/java/com/graphhopper/GraphHopper.java:734  GraphHopper.createElevationProvider -> new SkadiProvider(...)
+core/src/main/java/com/graphhopper/GraphHopper.java:800  GraphHopper.importOrLoad -> load()
+core/src/main/java/com/graphhopper/GraphHopper.java:802  GraphHopper.importOrLoad -> process()
+core/src/main/java/com/graphhopper/GraphHopper.java:813  GraphHopper.importAndClose -> load()
+core/src/main/java/com/graphhopper/GraphHopper.java:815  GraphHopper.importAndClose -> process()
+core/src/main/java/com/graphhopper/GraphHopper.java:851  GraphHopper.process -> importOSM()
+core/src/main/java/com/graphhopper/GraphHopper.java:860  GraphHopper.process -> flush()
+core/src/main/java/com/graphhopper/GraphHopper.java:1059  GraphHopper.importOSM -> eleProvider.init()
+core/src/main/java/com/graphhopper/GraphHopper.java:1069  GraphHopper.importOSM -> reader.readGraph()
+core/src/main/java/com/graphhopper/GraphHopper.java:1212  GraphHopper.load -> load()
+core/src/main/java/com/graphhopper/GraphHopper.java:1254  GraphHopper.load -> properties.loadExisting()
+core/src/main/java/com/graphhopper/GraphHopper.java:1588  GraphHopper.loadOrPrepareCH -> properties.flush()
+core/src/main/java/com/graphhopper/GraphHopper.java:1637  GraphHopper.loadOrPrepareLM -> properties.flush()
+core/src/main/java/com/graphhopper/GraphHopper.java:1674  GraphHopper.flush -> properties.flush()
+core/src/main/java/com/graphhopper/reader/dem/SkadiProvider.java:54  SkadiProvider.main -> new SkadiProvider(...)
+core/src/main/java/com/graphhopper/reader/osm/OSMReader.java:192  OSMReader.lookupElevation -> eleProvider.getEle()
+core/src/main/java/com/graphhopper/reader/osm/OSMReader.java:682  OSMReader.releaseEverythingExceptRestrictionData -> eleProvider.release()
+reader-gtfs/src/main/java/com/graphhopper/gtfs/GraphHopperGtfs.java:63  GraphHopperGtfs.importOSM -> super.importOSM()
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:275  GraphHopperBundle.run -> new GraphHopperManaged(...)
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:275  GraphHopperBundle.run -> configuration.getGraphHopperConfiguration()
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:281  GraphHopperBundle.configure -> configuration.getGraphHopperConfiguration()
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:304  GraphHopperBundle.run -> configuration.getGraphHopperConfiguration()
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:311  GraphHopperBundle.configure -> configuration.getGraphHopperConfiguration()
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:313  GraphHopperBundle.configure -> configuration.getGraphHopperConfiguration()
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperManaged.java:35  GraphHopperManaged.GraphHopperManaged -> new GraphHopperGtfs(...)
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperManaged.java:39  GraphHopperManaged.GraphHopperManaged -> graphHopper.init()
+web-bundle/src/main/java/com/graphhopper/http/GraphHopperManaged.java:44  GraphHopperManaged.start -> graphHopper.importOrLoad()
+web/src/main/java/com/graphhopper/application/cli/ImportCommand.java:35  ImportCommand.run -> new GraphHopperManaged(...)
+web/src/main/java/com/graphhopper/application/cli/ImportCommand.java:35  ImportCommand.run -> configuration.getGraphHopperConfiguration()
+web/src/main/java/com/graphhopper/application/cli/ImportCommand.java:36  ImportCommand.run -> graphHopper.getGraphHopper().importAndClose()
+web/src/main/java/com/graphhopper/application/cli/ImportCommand.java:36  ImportCommand.run -> graphHopper.getGraphHopper()
+
+[Inheritance]
+core/src/main/java/com/graphhopper/reader/dem/AbstractSRTMElevationProvider.java:35  AbstractSRTMElevationProvider extends TileBasedElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/AbstractTiffElevationProvider.java:37  AbstractTiffElevationProvider extends TileBasedElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/HGTProvider.java:27  HGTProvider extends AbstractSRTMElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/MultiSource3ElevationProvider.java:28  MultiSource3ElevationProvider extends TileBasedElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/MultiSourceElevationProvider.java:28  MultiSourceElevationProvider extends TileBasedElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/PMTilesElevationProvider.java:49  PMTilesElevationProvider implements ElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/SRTMGL1Provider.java:44  SRTMGL1Provider extends AbstractSRTMElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/SRTMProvider.java:38  SRTMProvider extends AbstractSRTMElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/SkadiProvider.java:38  SkadiProvider extends AbstractSRTMElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/SonnyProvider.java:38  SonnyProvider extends AbstractSRTMElevationProvider
+core/src/main/java/com/graphhopper/reader/dem/TileBasedElevationProvider.java:35  TileBasedElevationProvider implements ElevationProvider
+reader-gtfs/src/main/java/com/graphhopper/gtfs/GraphHopperGtfs.java:48  GraphHopperGtfs extends GraphHopper
