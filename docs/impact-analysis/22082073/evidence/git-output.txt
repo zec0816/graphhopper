@@ -1,0 +1,141 @@
+$ git --version
+git version 2.45.1.windows.1
+[exit 0]
+
+$ git rev-parse HEAD origin/master
+0fbbee79d243b97cf6131272a002e1eedb73539a
+0fbbee79d243b97cf6131272a002e1eedb73539a
+[exit 0]
+
+$ git ls-remote --symref origin HEAD refs/heads/main refs/heads/master
+ref: refs/heads/master	HEAD
+0fbbee79d243b97cf6131272a002e1eedb73539a	HEAD
+0fbbee79d243b97cf6131272a002e1eedb73539a	refs/heads/master
+[exit 0]
+
+$ git status --short --branch
+## master...origin/master
+[exit 0]
+
+[Copyright data flow]
+$ git grep -n -E 'getCopyrights\(|setCopyrights\(|copyrights\.add|this\.copyrights =' 0fbbee79d243b97cf6131272a002e1eedb73539a -- core/src/main/java/com/graphhopper/GraphHopperConfig.java web-bundle/src/main/java/com/graphhopper/resources
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopperConfig.java:51:        copyrights.add("GraphHopper");
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopperConfig.java:52:        copyrights.add("OpenStreetMap contributors");
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopperConfig.java:60:        copyrights.addAll(otherConfig.copyrights);
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopperConfig.java:97:    public List<String> getCopyrights() {
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopperConfig.java:101:    public void setCopyrights(List<String> copyrights) {
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopperConfig.java:102:        this.copyrights = copyrights;
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java:144:                properties.put("copyrights", config.getCopyrights());
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java:161:            info.putPOJO("copyrights", config.getCopyrights());
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java:179:                ObjectNode map = ResponsePathSerializer.jsonObject(rsp, new ResponsePathSerializer.Info(config.getCopyrights(), Math.round(sw.getMillisDouble()), osmDate), instructions,
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java:202:                response.info.copyrights.addAll(config.getCopyrights());
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java:220:        response.info.copyrights.addAll(config.getCopyrights());
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java:100:        return ResponsePathSerializer.jsonObject(route, new ResponsePathSerializer.Info(config.getCopyrights(), Math.round(stopWatch.stop().getMillis()), null), true, true, false, false, -1);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:179:                    Response.ok(ResponsePathSerializer.jsonObject(ghResponse, new ResponsePathSerializer.Info(config.getCopyrights(), Math.round(took), osmDate), instructions, calcPoints, enableElevation, pointsEncoded, pointsEncodedMultiplier)).
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java:228:            return Response.ok(ResponsePathSerializer.jsonObject(ghResponse, new ResponsePathSerializer.Info(config.getCopyrights(), Math.round(took), osmDate), instructions, calcPoints, enableElevation, pointsEncoded, pointsEncodedMultiplier)).
+[exit 0]
+
+$ git grep -n -i -E 'getCopyrights|setCopyrights|List<String> (copyrights|attributions)|getAttributions' 0fbbee79d243b97cf6131272a002e1eedb73539a -- core/src/main/java/com/graphhopper/reader/dem
+[exit 1]
+
+$ git grep -n -E 'record Info|putPOJO\("info"|encodePolyline\(p\.getPoints' 0fbbee79d243b97cf6131272a002e1eedb73539a -- web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java:84:    public record Info(List<String> copyrights, long took, String roadDataTimestamp) {
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java:91:        json.putPOJO("info", info);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-api/src/main/java/com/graphhopper/jackson/ResponsePathSerializer.java:110:                jsonPath.putPOJO("points", pointsEncoded ? encodePolyline(p.getPoints(), enableElevation, pointsMultiplier) : p.getPoints().toLineString(enableElevation));
+[exit 0]
+
+[Startup and storage]
+$ git grep -n -E 'createElevationProvider\(|graph\.elevation\.provider|importOSM\(|eleProvider\.init|reader\.readGraph|properties\.loadExisting|properties\.flush' 0fbbee79d243b97cf6131272a002e1eedb73539a -- core/src/main/java/com/graphhopper/GraphHopper.java
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:550:        ElevationProvider elevationProvider = createElevationProvider(ghConfig);
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:704:    private static ElevationProvider createElevationProvider(GraphHopperConfig ghConfig) {
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:705:        String eleProviderStr = toLowerCase(ghConfig.getString("graph.elevation.provider", "noop"));
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:851:            importOSM();
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:1044:    protected void importOSM() {
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:1059:        eleProvider.init();
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:1069:            reader.readGraph();
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:1254:            if (!properties.loadExisting())
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:1588:            properties.flush();
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:1637:            properties.flush();
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/GraphHopper.java:1674:            properties.flush();
+[exit 0]
+
+$ git grep -n -E 'loadExisting\(|flush\(|getOrDefault|put\(String key, String val' 0fbbee79d243b97cf6131272a002e1eedb73539a -- core/src/main/java/com/graphhopper/storage/StorableProperties.java
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/storage/StorableProperties.java:51:    public synchronized boolean loadExisting() {
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/storage/StorableProperties.java:52:        if (!da.loadExisting())
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/storage/StorableProperties.java:75:    public synchronized void flush() {
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/storage/StorableProperties.java:85:        da.flush();
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/storage/StorableProperties.java:104:    public synchronized StorableProperties put(String key, String val) {
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/storage/StorableProperties.java:123:        return map.getOrDefault(key, "");
+[exit 0]
+
+$ git grep -n -E 'GraphHopperManaged\(|graphHopper\.(init|importOrLoad)\(|lifecycle\(\)\.manage|bind\(configuration\.getGraphHopperConfiguration\(\)\)' 0fbbee79d243b97cf6131272a002e1eedb73539a -- web-bundle/src/main/java/com/graphhopper/http/GraphHopperManaged.java web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:275:        final GraphHopperManaged graphHopperManaged = new GraphHopperManaged(configuration.getGraphHopperConfiguration());
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:276:        environment.lifecycle().manage(graphHopperManaged);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:281:                bind(configuration.getGraphHopperConfiguration()).to(GraphHopperConfig.class);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:347:            environment.lifecycle().manage(realtimeFeedLoadingCache);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperManaged.java:33:    public GraphHopperManaged(GraphHopperConfig configuration) {
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperManaged.java:39:        graphHopper.init(configuration);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperManaged.java:44:        graphHopper.importOrLoad();
+[exit 0]
+
+[Configuration and paths dispatched at runtime]
+$ git grep -n -E 'graph\.elevation\.provider|attribution' 0fbbee79d243b97cf6131272a002e1eedb73539a -- config-example.yml docs/core/elevation.md core/src/main/java/com/graphhopper/reader/dem/SkadiProvider.java
+0fbbee79d243b97cf6131272a002e1eedb73539a:config-example.yml:135:  graph.elevation.provider: srtm
+0fbbee79d243b97cf6131272a002e1eedb73539a:core/src/main/java/com/graphhopper/reader/dem/SkadiProvider.java:33: * See https://github.com/tilezen/joerd/blob/master/docs/attribution.md for required attribution of any project
+0fbbee79d243b97cf6131272a002e1eedb73539a:docs/core/elevation.md:5:You can also change it to `graph.elevation.provider: cgiar`. Or use other possibilities `srtm`, `gmted`, `sonny`,
+0fbbee79d243b97cf6131272a002e1eedb73539a:docs/core/elevation.md:51:sources the attribution is a longer list that you can find [here](https://mapterhorn.com/attribution/).
+0fbbee79d243b97cf6131272a002e1eedb73539a:docs/core/elevation.md:56:graph.elevation.provider: pmtiles
+[exit 0]
+
+$ git grep -n -E '@PreMatching|replacePath\(|setRequestUri|equals\(maybe|register\(PtRedirectFilter' 0fbbee79d243b97cf6131272a002e1eedb73539a -- web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/GraphHopperBundle.java:326:            environment.jersey().register(PtRedirectFilter.class);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java:26:@PreMatching
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java:32:                URI forwardURI = requestContext.getUriInfo().getRequestUriBuilder().replacePath("/route-pt")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java:36:                requestContext.setRequestUri(forwardURI);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java:38:                URI forwardURI = requestContext.getUriInfo().getRequestUriBuilder().replacePath("/isochrone-pt")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java:42:                requestContext.setRequestUri(forwardURI);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web-bundle/src/main/java/com/graphhopper/http/PtRedirectFilter.java:50:        return "pt".equals(maybeVehicle) || "pt".equals(maybeProfile);
+[exit 0]
+
+$ git grep -n -E 'properties.*copyrights|copyrights/0|clientTarget\(app, "/(route|isochrone)"\)' 0fbbee79d243b97cf6131272a002e1eedb73539a -- web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java web/src/test/java/com/graphhopper/application/resources/PtIsochroneTest.java
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:80:        JsonFeatureCollection featureCollection = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:101:        JsonFeatureCollection featureCollection = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:122:        JsonFeatureCollection featureCollection = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:143:        WebTarget commonTarget = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:164:        JsonFeatureCollection featureCollection = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:203:        BodyAndStatus rsp = getWithStatus(clientTarget(app, "/isochrone"));
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:218:        JsonFeatureCollection featureCollection = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:268:        JsonFeatureCollection featureCollection = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/IsochroneResourceTest.java:323:        assertTrue(firstFeature.path("properties").has("copyrights"));
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtIsochroneTest.java:76:        WebTarget webTarget = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtIsochroneTest.java:98:        WebTarget webTarget = clientTarget(app, "/isochrone")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:76:        JsonNode jsonNode = clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:87:        JsonNode jsonNode = clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:98:        JsonNode jsonNode = clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:109:        GHResponse ghResponse = clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:119:        BodyAndStatus response = getWithStatus(clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:127:        BodyAndStatus response = getWithStatus(clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:139:        BodyAndStatus response = getWithStatus(clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:149:        BodyAndStatus response = getWithStatus(clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:163:        BodyAndStatus response = getWithStatus(clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/PtRouteResourceTest.java:176:        final Response response = clientTarget(app, "/route")
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java:109:        assertEquals("GraphHopper", infoJson.at("/copyrights/0").asText());
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java:128:        JsonNode json = clientTarget(app, "/route").request().post(Entity.json(jsonStr), JsonNode.class);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java:500:        JsonNode json = clientTarget(app, "/route").request().post(Entity.json(jsonStr), JsonNode.class);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java:508:        json = clientTarget(app, "/route").request().post(Entity.json(jsonStr), JsonNode.class);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java:711:        JsonNode json = clientTarget(app, "/route").request().post(Entity.json(jsonStr), JsonNode.class);
+0fbbee79d243b97cf6131272a002e1eedb73539a:web/src/test/java/com/graphhopper/application/resources/RouteResourceTest.java:726:        json = clientTarget(app, "/route").request().post(Entity.json(jsonStr), JsonNode.class);
+[exit 0]
+
+[History supporting the shared configuration path]
+$ git log -1 '--format=%h %s' --name-only '--grep=move copyrights to config' 0fbbee79d243b97cf6131272a002e1eedb73539a -- core/src/main/java/com/graphhopper/GraphHopperConfig.java web-bundle/src/main/java/com/graphhopper/resources
+710b821a7 move copyrights to config
+
+core/src/main/java/com/graphhopper/GraphHopperConfig.java
+web-bundle/src/main/java/com/graphhopper/resources/IsochroneResource.java
+web-bundle/src/main/java/com/graphhopper/resources/MapMatchingResource.java
+web-bundle/src/main/java/com/graphhopper/resources/PtIsochroneResource.java
+web-bundle/src/main/java/com/graphhopper/resources/PtRouteResource.java
+web-bundle/src/main/java/com/graphhopper/resources/RouteResource.java
+[exit 0]
+
