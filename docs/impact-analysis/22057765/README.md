@@ -83,15 +83,15 @@ I mainly rely on **dependency analysis.** GraphHopper has no traceability matrix
   <tr>
     <td align="center">
       <img src="./b2_intellij_call_hierarchy.png" alt="B2 IntelliJ Call Hierarchy" width="800"><br>
-      <em>Figure B2.2: Call Hierarchy on <code>PathMerger.setPathDetailsBuilders</code> or <code>PathDetailsFromEdges.calcDetails</code></em>
+      <em>Figure B2.2: Call Hierarchy on <code>PathMerger.setPathDetailsBuilders</code></em>
     </td>
   </tr>
 </table>
 
-**What it should show:**
-- **Find Usages** on `PathDetailsBuilderFactory` → `PathDetailsFromEdges`, unit tests.
-- **Find Usages** on `PathMerger.setPathDetailsBuilders` → router / `GraphHopper` wiring.
-- **Call Hierarchy** on `RouteResource.doGet()` may show **no Java callers** (Jersey invokes via reflection)—same limitation as on `IsochroneResource.doGet()` in a teammate’s analysis; use Technique 2 for HTTP/`details` callers.
+**What the tools showed (Figures B2.1–B2.2):**
+- **Find Usages** on `PathDetailsBuilderFactory.createPathDetailsBuilders` (Figure B2.1): **1 usage** in production code — `PathDetailsFromEdges.java` line **65** (`pathBuilderFactory.createPathDetailsBuilders(...)` inside `calcDetails`). No test-class callers for this method.
+- **Call Hierarchy** on `PathMerger.setPathDetailsBuilders` (Figure B2.2): **2 callers** — `Router.createPathMerger` (`com.graphhopper.routing`, lines **325** in `Router.java`) and `MapMatchingResource.match` (line **159**). Under `Router.createPathMerger`, usages include `Router.routeAlt` and `Router.concatenatePaths`.
+- I did **not** use Call Hierarchy on `RouteResource.doGet()` (Jersey entry via reflection); `/route` + `details` wiring is confirmed with Technique 2 (Figure B2.3).
 
 ### Technique 2: Text search for data and configuration dependencies (`grep` / IntelliJ *Find in Files*)
 
@@ -106,10 +106,12 @@ I mainly rely on **dependency analysis.** GraphHopper has no traceability matrix
   </tr>
 </table>
 
-Expected hits (verify on your machine):
-- `RouteResource.java` lines 102, 129 — `@QueryParam(PATH_DETAILS)` / `setPathDetails`.
-- `MapMatchingResource.java` — also accepts `details`.
-- `RouteResourceTest.java` — `testPathDetails*`.
+**What the search showed (Figure B2.3):** `rg` on `web-bundle`, `web-api`, and `web/src/test` found:
+- `RouteResource.java` — import `PATH_DETAILS` line **46**; `@QueryParam(PATH_DETAILS)` line **102**; `setPathDetails(pathDetails)` line **129**.
+- `MapMatchingResource.java` — lines **50**, **100**, **`setPathDetailsBuilders`** line **159**.
+- `Parameters.Details.PATH_DETAILS = "details"` in `Parameters.java` line **205**; `GHRequest.setPathDetails` line **226**.
+- `RouteResourceTest.java` — `setPathDetails` in `testPathDetailsRoadClass` (line **274**), `testPathDetails` (**291**), `testPathDetailsStreet` (**328**), and average-speed test (**339**). Also `RouteResourceClientHCTest.java` line **407**.
+- `PtMVTResource.java` line **57** (out of scope for this CR but shows the same query-param name).
 
 **(b) How are path detail names resolved?**
 
@@ -117,13 +119,12 @@ Expected hits (verify on your machine):
   <tr>
     <td align="center">
       <img src="./b2_grep_path_details_factory.png" alt="B2 grep PathDetailsBuilderFactory" width="800"><br>
-      <em>Figure B2.4: <code>PathDetailsBuilderFactory</code> loop over encoded values (lines 84–106)</em>
+      <em>Figure B2.4: <code>PathDetailsBuilderFactory</code> — <code>hasEncodedValue</code> (line 85), typed builders (lines 84–101), error (line 106)</em>
     </td>
   </tr>
 </table>
 
-- Unknown detail names → `IllegalArgumentException` “Cannot find the path details: …”.
-- New `low_emission_zone` encoded value must exist in graph **and** in `graph.encoded_values` config.
+**What the search showed (Figure B2.4):** `createPathDetailsBuilders` is defined at line **37**. For each requested name, line **85** skips unknown encoded values (`!evl.hasEncodedValue`); lines **88–98** attach `BooleanDetails`, `EnumDetails`, etc. If a requested name cannot be resolved, line **106** throws `IllegalArgumentException: Cannot find the path details: …`. Therefore `low_emission_zone` must be configured in `graph.encoded_values` **and** present on the graph after import.
 
 ### Technique 3: Version history (`git log` co-change / `git blame`)
 
@@ -145,13 +146,20 @@ Expected hits (verify on your machine):
   </tr>
 </table>
 
+**What the history showed (Figures B2.5–B2.6):**
+- **`git log`** on `DefaultImportRegistry.java` and `PathDetailsBuilderFactory.java` together (Figure B2.5): many commits touch **both** files when new encoded values gain path-detail support — e.g. `971065678` (hgv road access), `f1493d3a9` (`urban_density`), `ec5d520c1` (truck access #3392). That supports registering `low_emission_zone` beside existing import units, not changing the factory loop for each CR.
+- **`git blame`** on `RouteResourceTest.java` lines **271–295** (Figure B2.6): `testPathDetailsRoadClass()` from **2019** (Peter); nearby `testPathDetails` / assertions on `RoadClass.KEY` from **2017–2020** (Robin, easbar, Andi). A new LEZ test should follow the same pattern next to line **274**.
+
 ### Technique 4: AI assistant (Cursor)
 
 **Prompt used (summary):**  
 For GraphHopper issue #3057, a client requests `GET /route` with `details=low_emission_zone`. Starting from `RouteResource` and the existing path-details pipeline (`road_class` / `testPathDetailsRoadClass`), list candidate components for impact analysis: import registration, encoded values on edges, core classes that build `paths[].details`, related REST resources, and tests. Give file paths and line references only.
 
-**How suggestions were used:**  
-Cursor proposed the dependency chain (HTTP → `PathMerger` → `PathDetailsFromEdges` → `PathDetailsBuilderFactory` ← import via `DefaultImportRegistry`) and additional CIS names (e.g. `MapMatchingResource`, `OSMReader` / custom areas, `InfoResource`). Each item was **checked in the repo** with Technique 1 (IntelliJ Find Usages / Call Hierarchy, Figures B2.1–B2.2), Technique 2 (grep / Find in Files, Figures B2.3–B2.4), and Technique 3 (`git log` / `git blame`, Figures B2.5–B2.6) before entering the B3 table. Items that did not hold up were dropped (B4 false positives) or scoped as retest-only.
+**Verified in the repo (not copied unchecked):**
+- **Accepted after Techniques 1–3:** `MapMatchingResource` shares `details` / `setPathDetailsBuilders` (Figure B2.3); `PathDetailsFromEdges` → `createPathDetailsBuilders` (Figure B2.1); `Router` / `MapMatchingResource` → `PathMerger.setPathDetailsBuilders` (Figure B2.2); co-change history for registry + factory (Figure B2.5).
+- **Corrected:** Cursor initially treated **`RouteResource` as modify** — reading lines **102** and **129** shows only `setPathDetails`; B3 marks it **retest only** (B4 false positive).
+- **Corrected:** Line range for the factory loop is **84–101** (error at **106**), not “84–94” only.
+- **`InfoResource` / `OSMReader`:** kept in CIS as **retest** / data dependencies from #3057 and custom-area docs; not used as primary B2 evidence.
 
 ---
 
@@ -160,18 +168,18 @@ Cursor proposed the dependency chain (HTTP → `PathMerger` → `PathDetailsFrom
 | # | Component (path) | Dependency type | Ripple level | How found | Action | AI |
 |---|---|---|---|---|---|---|
 | 1 | New LEZ `EncodedValue` + `TagParser` | — | **SIS** | #3057, `DefaultImportRegistry` pattern | **Modify** | |
-| 2 | `DefaultImportRegistry.java` | Configuration / import | 1 | B1, grep registry | **Modify** | |
-| 3 | `config-example.yml` | Configuration | 1 | `graph.encoded_values` | **Modify** | |
-| 4 | `docs/web/api-doc.md` | Documentation | 1 | Public API | **Modify** | |
-| 5 | `RouteResourceTest.java` | Call: HTTP `/route` + `details` | 1 | `testPathDetailsRoadClass` (line 271+), grep | **Modify**: assert `low_emission_zone` intervals | |
-| 6 | `PathDetailsBuilderFactory.java` | Call / data | 1 | Lines 84–94: builders from `EncodedValueLookup` | **Retest** (modify only if custom builder needed) | |
-| 7 | `PathDetailsFromEdges.java` | Call | 2 | `calcDetails` from `PathMerger` line 158 | **Retest only** | |
-| 8 | `PathMerger.java` | Call | 2 | Attaches details to `ResponsePath` | **Retest only** | |
-| 9 | `RouteResource.java` | Call | 2 | Forwards `details` query param | **Retest only** | |
-| 10 | `GraphHopper.java` / `Router` | Call | 2 | Routes with path detail list | **Retest only** | |
-| 11 | `MapMatchingResource.java` | Call | 2 | Uses `details` parameter | **Retest only** | |
-| 12 | `OSMReader.java` | Data | 2 | `custom_areas` on ways for parsers | **Retest** or minor touch | |
-| 13 | `InfoResource` (`/info` encoded_values) | Data | 2 | Clients discover allowed detail names | **Retest only** | |
+| 2 | `DefaultImportRegistry.java` | Configuration / import | **SIS** | B1, grep registry | **Modify** | |
+| 3 | `config-example.yml` | Configuration | **SIS** | `graph.encoded_values` | **Modify** | |
+| 4 | `docs/web/api-doc.md` | Documentation | **SIS** | Public API | **Modify** | |
+| 5 | `RouteResourceTest.java` | Call: HTTP `/route` + `details` | **1** | `testPathDetailsRoadClass` line **274** (Figure B2.3, B2.6) | **Modify**: assert `low_emission_zone` intervals | |
+| 6 | `PathDetailsBuilderFactory.java` | Call / data | **1** | Lines **84–101** / error **106** (Figure B2.4) | **Retest** (modify only if custom builder needed) | |
+| 7 | `PathDetailsFromEdges.java` | Call | **2** | Calls `createPathDetailsBuilders` line **65** (Figure B2.1); `calcDetails` from `PathMerger` line **158** | **Retest only** | |
+| 8 | `PathMerger.java` | Call | **2** | `setPathDetailsBuilders` callers Figure B2.2 | **Retest only** | |
+| 9 | `RouteResource.java` | Call | **2** | Forwards `details` lines **102**, **129** (Figure B2.3) | **Retest only** | |
+| 10 | `Router.java` | Call | **2** | `createPathMerger` → `setPathDetailsBuilders` line **325** (Figure B2.2) | **Retest only** | |
+| 11 | `MapMatchingResource.java` | Call | **2** | `details` param lines **50**, **100**, **159** (Figure B2.3) | **Retest only** | |
+| 12 | `OSMReader.java` | Data | **2** | `custom_areas` on ways for parsers (B1, #3057) | **Retest** or minor touch | |
+| 13 | `InfoResource` (`/info` encoded_values) | Data | **2** | Clients discover allowed detail names | **Retest only** | |
 | 14 | `NavigateResource` / `InstructionsFromEdges` | — | — | Teammate CRs (#3072, ETA) | **Out of scope** | |
 | 15 | `IsochroneResource` / isochrone `index.js` | — | — | Teammate isochrone map CR | **Out of scope** | |
 
@@ -179,37 +187,12 @@ Cursor proposed the dependency chain (HTTP → `PathMerger` → `PathDetailsFrom
   <tr>
     <td align="center">
       <img src="./b3_dependency_graph.png" alt="B3 dependency graph" width="900"><br>
-      <em>Figure B3: Ripple effect from SIS (import) to JSON response and tests</em>
+      <em>Figure B3: Ripple levels — SIS → level 1 → level 2 → JSON response / tests</em>
     </td>
   </tr>
 </table>
 
-**Ripple summary (mermaid for drawing Figure B3):**
-
-```mermaid
-flowchart LR
-  subgraph SIS["SIS (modify)"]
-    REG[DefaultImportRegistry]
-    PARSER[LEZ TagParser + EV]
-    CFG[config-example.yml]
-    DOC[api-doc.md]
-  end
-  subgraph import["Import"]
-    OSM[OSMReader / custom_areas]
-  end
-  subgraph route["/route"]
-    RR[RouteResource]
-    PM[PathMerger]
-    PDF[PathDetailsBuilderFactory]
-    JSON["paths[].details.low_emission_zone"]
-  end
-  PARSER --> REG
-  OSM --> PARSER
-  CFG --> import
-  RR --> PM --> PDF --> JSON
-  REG --> PDF
-  TST[RouteResourceTest] --> JSON
-```
+**Figure B3 layout (top → bottom).** Mermaid auto-layout often draws level 2 above SIS if you paste a `flowchart` into mermaid.live, so **`b3_dependency_graph.png` above is the submitted figure** (fixed row order: SIS, then level 1, then level 2, then JSON). Main ripple spine: `DefaultImportRegistry` → `PathDetailsBuilderFactory` → `PathDetailsFromEdges` ← `PathMerger` ← (`RouteResource` / `Router` / `MapMatchingResource`) → `paths[].details.low_emission_zone`; `RouteResourceTest` → same JSON; dashed: `api-doc.md` and `InfoResource` → `RouteResource`.
 
 ---
 
@@ -221,7 +204,7 @@ flowchart LR
 2. **`RouteResource.doGet` (lines 102, 129):** builds `GHRequest` with `setPathDetails(pathDetails)`.
 3. **`GraphHopper.route`:** computes shortest path; **`PathMerger`** configured with `requestedPathDetails` containing `low_emission_zone`.
 4. **`PathMerger` (line 158):** `PathDetailsFromEdges.calcDetails(...)` walks routed edges.
-5. **`PathDetailsBuilderFactory` (lines 84–94):** for name `low_emission_zone`, finds `EncodedValue` in lookup → `BooleanDetails` / `EnumDetails` builder.
+5. **`PathDetailsBuilderFactory` (lines 84–101):** for name `low_emission_zone`, `hasEncodedValue` then `BooleanDetails` (if boolean EV) or other typed builders; missing names fail at line **106**.
 6. **Response JSON:** `paths[0].details.low_emission_zone` → array of `[from_ref, to_ref, value]` as documented for other details.
 
 **Import path (enables step 5):** OSM way tags + optional `custom_areas` polygons → LEZ parser during import → bits stored on edges → read at step 5. **Requires graph reimport** after deploying new encoded value.
@@ -247,10 +230,10 @@ flowchart LR
 
 | | Count | Components |
 |---|---|---|
-| **Modify** | **6–8** | LEZ parser + EV, `DefaultImportRegistry`, `config-example.yml`, `api-doc.md`, test OSM/fixture + `RouteResourceTest`, optional sample custom-area GeoJSON in test resources |
-| **Retest only** | **5–7** | `PathDetailsBuilderFactory`, `PathMerger`, `PathDetailsFromEdges`, `RouteResource`, `MapMatchingResource`, `InfoResource`, core routing regression |
+| **Modify** | **7** | (1–2) new LEZ `EncodedValue` + `TagParser` source files; (3) `DefaultImportRegistry.java`; (4) `config-example.yml`; (5) `docs/web/api-doc.md`; (6) `RouteResourceTest.java`; (7) one test import fixture (OSM snippet or custom-area GeoJSON in test resources) |
+| **Retest only** | **6** | `PathDetailsBuilderFactory.java`, `PathMerger.java`, `PathDetailsFromEdges.java`, `RouteResource.java`, `MapMatchingResource.java`, `InfoResource.java` |
 
-Estimate **2–4 person-days** if OSM relations are deferred; longer if relations are in scope.
+Estimate **3 person-days** for v1 (ways + custom areas, relations out of scope). A second delivery including OSM relations is **not** included in this count.
 
 **Risk: MEDIUM.**  
 New import-time data and public API contract; incorrect LEZ polygons/tags misinform users but do not block routing; reimport mandatory; scope creep on #3057 relations. Lower than a routing-algorithm change; higher than a JSON-only add on a single endpoint with no import.
@@ -262,3 +245,4 @@ New import-time data and public API contract; incorrect LEZ polygons/tags misinf
 | IntelliJ Find Usages / Call Hierarchy (static) | Precise Java chain from `PathDetailsBuilderFactory` / `PathMerger` | Blind to Jersey HTTP entry (`RouteResource.doGet` callers empty) |
 | Text search (`grep`) | Finds `details=`, tests, `MapMatchingResource` across modules | Lexical noise; must filter unrelated “details” strings |
 | `git log` / `git blame` (history) | Shows how encoded values and path details evolved together | Co-change is correlation; not proof of dependency |
+| Cursor (AI assistant) | Suggested CIS candidates and the `/route` → details chain quickly | Wrong unless checked; e.g. overstated `RouteResource` as modify until lines 102/129 were read |
