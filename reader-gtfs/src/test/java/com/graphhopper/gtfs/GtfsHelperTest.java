@@ -20,6 +20,8 @@ package com.graphhopper.gtfs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -42,6 +44,22 @@ class GtfsHelperTest {
         // 26 Dec 23:40 -> 27 Dec 00:10. With the old "YYYY" (week-based year) pattern
         // 27 Dec 2026 was read as 27 Dec 2027, so the gap came out as a whole year.
         assertEquals(1800, GtfsHelper.secondsBetween(at(2026, 12, 26, 23, 40), at(2026, 12, 27, 0, 10)));
+    }
+
+    @ParameterizedTest(name = "Server time zone: {0}")
+    @ValueSource(strings = {"UTC", "Asia/Kuala_Lumpur", "America/Los_Angeles", "Europe/Berlin"})
+    @ResourceLock(Resources.TIME_ZONE)
+    void secondsBetweenIsIndependentOfServerTimeZone(String serverZone) {
+        Date from = at(2026, 12, 26, 23, 40);
+        Date to = at(2026, 12, 27, 0, 10);
+
+        TimeZone original = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of(serverZone)));
+            assertEquals(1800L, GtfsHelper.secondsBetween(from, to));
+        } finally {
+            TimeZone.setDefault(original);
+        }
     }
 
     @Test
