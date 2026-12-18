@@ -17,10 +17,17 @@
  */
 package com.graphhopper.jackson;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.graphhopper.GHResponse;
+import com.graphhopper.ResponsePath;
 import com.graphhopper.util.Helper;
 import com.graphhopper.util.PointList;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -78,5 +85,47 @@ public class ResponsePathRepresentationTest {
     @Test
     public void testEncode1e6() {
         assertEquals("ohdfzAgt}bVoEL", ResponsePathSerializer.encodePolyline(Helper.createPointList(47.827608, 12.123476, 47.827712, 12.123469), false, 1e6));
+    }
+
+    @Test
+    public void testFareWithCurrency() {
+        GHResponse response = createResponse(new BigDecimal("2.50"), "USD");
+        ObjectNode json = ResponsePathSerializer.jsonObject(response,
+                new ResponsePathSerializer.Info(List.of(), 0, null),
+                false, false, false, false, 1);
+        ObjectNode path = (ObjectNode) json.at("/paths/0");
+        assertEquals("US$ 2.50", path.get("fare").textValue().replace('\u00A0', ' '));
+        assertEquals("USD", path.get("fare_currency").textValue());
+    }
+
+    @Test
+    public void testFareWithoutCurrency() {
+        GHResponse response = createResponse(new BigDecimal("2.50"), null);
+        ObjectNode json = ResponsePathSerializer.jsonObject(response,
+                new ResponsePathSerializer.Info(List.of(), 0, null),
+                false, false, false, false, 1);
+        ObjectNode path = (ObjectNode) json.at("/paths/0");
+        assertEquals("¤ 2.50", path.get("fare").textValue().replace('\u00A0', ' '));
+    }
+
+    @Test
+    public void testFareWithInvalidCurrency() {
+        GHResponse response = createResponse(new BigDecimal("2.50"), "XYZ1");
+        assertDoesNotThrow(() -> ResponsePathSerializer.jsonObject(response,
+                new ResponsePathSerializer.Info(List.of(), 0, null),
+                false, false, false, false, 1));
+        ObjectNode json = ResponsePathSerializer.jsonObject(response,
+                new ResponsePathSerializer.Info(List.of(), 0, null),
+                false, false, false, false, 1);
+        assertEquals("XYZ1", json.at("/paths/0/fare_currency").textValue());
+    }
+
+    private static GHResponse createResponse(BigDecimal fare, String currency) {
+        ResponsePath path = new ResponsePath();
+        path.setFare(fare);
+        path.setFareCurrency(currency);
+        GHResponse response = new GHResponse();
+        response.add(path);
+        return response;
     }
 }

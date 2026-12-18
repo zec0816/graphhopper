@@ -113,6 +113,7 @@ paths[0].points            | This value contains the coordinates of the path. If
 paths[0].points_encoded    | Is true if the points are encoded, if not paths[0].points contains the geo json of the path (then order is lon,lat,elevation), which is easier to handle but consumes more bandwidth compared to encoded version
 paths[0].bbox              | The bounding box of the route, format: <br> minLon, minLat, maxLon, maxLat
 paths[0].snapped_waypoints | This value contains the snapped input points. If `points_encoded=true` or no `points_encoded` parameter was specified then an encoded string will be returned, otherwise an array is returned. See the parameter `points_encoded` for more information.
+paths[0].fare_currency     | [optional] The ISO 4217 currency code for `fare`, e.g. `"USD"`. Only available for public transit (`pt`) responses.
 paths[0].instructions      | Contains information about the instructions for this route. The last instruction is always the Finish instruction and takes 0ms and 0meter. Keep in mind that instructions are currently under active development and can sometimes contain misleading information, so, make sure you always show an image of the map at the same time when navigating your users!
 paths[0].instructions[0].text                 | A description what the user has to do in order to follow the route. The language depends on the locale parameter.
 paths[0].instructions[0].street_name          | The name of the street to turn onto in order to follow the route.
