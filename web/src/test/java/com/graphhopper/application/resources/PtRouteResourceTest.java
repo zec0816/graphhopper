@@ -82,6 +82,21 @@ public class PtRouteResourceTest {
         assertEquals(1, jsonNode.at("/paths/0/legs").size());
     }
 
+   @Test
+    public void testStationStationFareCurrency() {
+        JsonNode jsonNode = clientTarget(app, "/route")
+                .queryParam("point", "Stop(STAGECOACH)")
+                .queryParam("point", "Stop(BULLFROG)")
+                .queryParam("profile", "pt")
+                .queryParam("pt.earliest_departure_time", "2007-01-01T14:00:00Z")
+                .request().get(JsonNode.class);
+        String fare = jsonNode.at("/paths/0/fare").asText();
+        String currency = jsonNode.at("/paths/0/fare_currency").asText();
+        assertTrue(fare.startsWith("US$"),
+                "fare=[" + fare + "], currency=[" + currency + "], legs=" + jsonNode.at("/paths/0/legs"));
+        assertEquals("USD", currency);
+    }
+
     @Test
     public void testStationStationQueryWithOffsetDateTime() {
         JsonNode jsonNode = clientTarget(app, "/route")
