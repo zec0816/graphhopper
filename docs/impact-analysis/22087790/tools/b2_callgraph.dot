@@ -1,0 +1,55 @@
+digraph callgraph {
+  rankdir=TB;
+  graph [fontname="Helvetica", fontsize=20, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.4,
+         label="Call graph: GET/POST /route with departure_time (after the CR)\n(solid arrow = calls;  dashed arrow = data passed on / serialised by Jackson, no direct call)\n "];
+  node  [fontname="Helvetica", fontsize=12, shape=ellipse, style=filled, fillcolor="#ffffff", penwidth=1.2];
+  edge  [fontname="Helvetica", fontsize=10];
+
+  client [label="API client / browser\nGET /route?...&departure_time=2026-12-11T08:00:00%2B08:00", shape=box, style="rounded,filled", fillcolor="#eeeeee"];
+  doGet  [label="RouteResource.doGet()", fillcolor="#2ecc71"];
+  doPost [label="RouteResource.doPost()\n(JSON body, via GHRequest @JsonAnySetter)", fillcolor="#2ecc71"];
+  parse  [label="parse + validate ISO-8601\n(new helper in RouteResource)", fillcolor="#2ecc71"];
+  ghroute [label="GraphHopper.route()"];
+  rroute [label="Router.route()"];
+  rflex  [label="Router.routeAlt()  or\nrouteVia() / routeRoundTrip() -> concatenatePaths()"];
+  cpm    [label="Router.createPathMerger()", fillcolor="#2ecc71"];
+  dowork [label="PathMerger.doWork()", fillcolor="#2ecc71"];
+  ife    [label="InstructionsFromEdges\n.calcInstructions()"];
+  eta    [label="PathMerger: add cumulative\nInstruction.time -> arrival_time", fillcolor="#2ecc71"];
+  setx   [label="Instruction.setExtraInfo()"];
+  rp     [label="ResponsePath\n.setDepartureTime / setArrivalTime", fillcolor="#2ecc71"];
+  json   [label="ResponsePathSerializer.jsonObject()", fillcolor="#2ecc71"];
+  ils    [label="InstructionListSerializer\n(putAll extraInfo)"];
+  gpx    [label="RouteResource.gpxSuccessResponseBuilder()", fillcolor="#2ecc71"];
+  cgpx   [label="GpxConversions.createGPX()"];
+  out    [label="JSON: paths[].departure_time, arrival_time\ninstructions[].arrival_time   |   GPX <time>", shape=box, style="rounded,filled", fillcolor="#eeeeee"];
+
+  client -> doGet [label="type=json|gpx"];
+  client -> doPost [label="POST"];
+  doGet -> parse; doPost -> parse;
+  parse -> ghroute [label="hint departure_time"];
+  ghroute -> rroute [label="createRouter().route()"];
+  rroute -> rflex;
+  rflex -> cpm;
+  rflex -> dowork;
+  cpm -> dowork [style=dashed, label="creates PathMerger\nwith departure time"];
+  dowork -> ife;
+  dowork -> eta;
+  eta -> setx;
+  eta -> rp;
+  doGet -> json; doPost -> json;
+  json -> rp [label="getters"];
+  json -> ils [style=dashed, label="putPOJO(\"instructions\")\nJackson calls serialize()"];
+  doGet -> gpx [label="type=gpx"];
+  gpx -> cgpx [label="startTimeMillis = departure_time\n(falls back to gpx.millis)"];
+  json -> out; ils -> out; cgpx -> out;
+
+  subgraph cluster_legend {
+    label="Legend"; style=rounded; color="#999999";
+    lu [label="Unchanged", fillcolor="#ffffff"];
+    lm [label="Modified / new", fillcolor="#2ecc71"];
+    lu -> lm [style=invis];
+    lc [label="caller", shape=plaintext, style=""]; ld [label="callee", shape=plaintext, style=""];
+    lc -> ld [label="calls"];
+  }
+}
