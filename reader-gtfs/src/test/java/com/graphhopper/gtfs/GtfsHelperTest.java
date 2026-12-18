@@ -18,10 +18,14 @@
 package com.graphhopper.gtfs;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.TimeZone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -44,6 +48,24 @@ class GtfsHelperTest {
     void secondsBetweenAcrossNewYear() {
         // 31 Dec 23:40 -> 1 Jan 01:20
         assertEquals(6000, GtfsHelper.secondsBetween(at(2026, 12, 31, 23, 40), at(2027, 1, 1, 1, 20)));
+    }
+
+    @Test
+    @ResourceLock(Resources.TIME_ZONE)
+    void secondsBetweenAcrossSpringForwardInLosAngeles() {
+        ZoneId losAngeles = ZoneId.of("America/Los_Angeles");
+        LocalDate day = LocalDate.of(2027, 3, 14);
+        Date from = Date.from(day.atTime(1, 50).atZone(losAngeles).toInstant());
+        Date to = Date.from(day.atTime(3, 10).atZone(losAngeles).toInstant());
+
+        // Use the transition zone so a calculation in server-local time would count 80 minutes.
+        TimeZone original = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone(losAngeles));
+            assertEquals(1200, GtfsHelper.secondsBetween(from, to));
+        } finally {
+            TimeZone.setDefault(original);
+        }
     }
 
     @Test
