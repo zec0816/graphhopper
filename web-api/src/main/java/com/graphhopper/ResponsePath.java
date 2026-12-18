@@ -49,6 +49,7 @@ public class ResponsePath {
     private final List<Integer> pointsOrder = new ArrayList<>(5);
     private final Map<String, List<PathDetail>> pathDetails = new HashMap<>();
     private BigDecimal fare;
+    private String fareCurrency;
     private boolean impossible = false;
 
     /**
@@ -326,6 +327,14 @@ public class ResponsePath {
 
     public BigDecimal getFare() {
         return fare;
+    }
+
+    public void setFareCurrency(String fareCurrency) {
+        this.fareCurrency = fareCurrency;
+    }
+
+    public String getFareCurrency() {
+        return fareCurrency;
     }
 
     public boolean isImpossible() {

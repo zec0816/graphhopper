@@ -27,6 +27,7 @@ import com.graphhopper.util.Helper;
 import com.graphhopper.util.PointList;
 
 import java.text.NumberFormat;
+import java.util.Currency;
 import java.util.List;
 import java.util.Locale;
 
@@ -117,7 +118,16 @@ public class ResponsePathSerializer {
             }
             jsonPath.putPOJO("snapped_waypoints", pointsEncoded ? encodePolyline(p.getWaypoints(), enableElevation, pointsMultiplier) : p.getWaypoints().toLineString(enableElevation));
             if (p.getFare() != null) {
-                jsonPath.put("fare", NumberFormat.getCurrencyInstance(Locale.ROOT).format(p.getFare()));
+                NumberFormat format = NumberFormat.getCurrencyInstance(Locale.ROOT);
+                String fareCurrency = p.getFareCurrency();
+                if (fareCurrency != null) {
+                    try {
+                        format.setCurrency(Currency.getInstance(fareCurrency));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                    jsonPath.put("fare_currency", fareCurrency);
+                }
+                jsonPath.put("fare", format.format(p.getFare()));
             }
         }
         return json;
