@@ -1,0 +1,12 @@
+.git
+.github
+.idea
+**/*iml
+**/target
+graphs
+logs
+local
+*.log
+docs/impact-analysis
+**/node_modules
+reader-gtfs/files/newyear-feed/* 2.txt
