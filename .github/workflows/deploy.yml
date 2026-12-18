@@ -1,0 +1,99 @@
+# CR-fare auto-deploy: on every push to master, build the jar and the Docker image,
+# ask Render to redeploy the "after" service, then smoke-test the New Year fare.
+#
+# Needs (repo Settings -> Secrets and variables -> Actions, admin only):
+#   secret   RENDER_AFTER_DEPLOY_HOOK  Render deploy-hook URL of the "after" service
+#   variable RENDER_AFTER_URL          public URL of the "after" service, e.g. https://gh-fare-after.onrender.com
+name: Deploy
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-after
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy "after" service
+    runs-on: ubuntu-latest
+    env:
+      AFTER_URL: ${{ vars.RENDER_AFTER_URL }}
+      DEPLOY_HOOK: ${{ secrets.RENDER_AFTER_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+
+      - name: Cache Maven artifacts
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Build jar
+        run: mvn -B package -DskipTests
+
+      - name: Check Dockerfile is present
+        run: |
+          if [ ! -f Dockerfile ]; then
+            echo "::error::No Dockerfile at the repository root. Farisya's Dockerfile must be merged into master first."
+            exit 1
+          fi
+
+      - name: Build Docker image
+        run: docker build -t graphhopper-fare:${{ github.sha }} .
+
+      - name: Check deploy settings
+        run: |
+          if [ -z "$DEPLOY_HOOK" ] || [ -z "$AFTER_URL" ]; then
+            echo "::error::Set the RENDER_AFTER_DEPLOY_HOOK secret and the RENDER_AFTER_URL variable in the repository settings."
+            exit 1
+          fi
+
+      - name: Record graph import currently served
+        id: before
+        run: |
+          # The container imports the graph at start, so import_date changes on every deploy.
+          # Free Render services sleep when idle; the first request can take about a minute.
+          old=$(curl -fsS --retry 5 --retry-delay 15 --retry-all-errors --max-time 120 "$AFTER_URL/info" | jq -r '.import_date // empty' || true)
+          echo "Currently served build: ${old:-unknown}"
+          echo "import_date=$old" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger Render deploy
+        run: curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null
+
+      - name: Wait for the new build to go live
+        env:
+          OLD_IMPORT: ${{ steps.before.outputs.import_date }}
+        run: |
+          # Render rebuilds the image and imports the graph; allow up to 20 minutes.
+          for i in $(seq 1 40); do
+            sleep 30
+            new=$(curl -fsS --max-time 60 "$AFTER_URL/info" | jq -r '.import_date // empty' || true)
+            if [ -n "$new" ] && [ "$new" != "$OLD_IMPORT" ]; then
+              echo "New build is live: $new"
+              exit 0
+            fi
+            echo "Waiting for deploy ($i/40), served build: ${new:-none}"
+          done
+          echo "::error::The new build did not go live within 20 minutes."
+          exit 1
+
+      - name: Smoke test New Year fare
+        run: |
+          url="$AFTER_URL/route?point=Stop(STAGECOACH)&point=Stop(BULLFROG)&profile=pt&pt.earliest_departure_time=2026-12-26T15:30:00Z"
+          body=$(curl -fsS -g --retry 3 --retry-delay 10 --max-time 120 "$url")
+          fare=$(echo "$body" | jq -r '.paths[0].fare')
+          echo "Fare on 26 Dec 23:30 (MYT), STAGECOACH -> BULLFROG: $fare"
+          if [[ "$fare" != *"2.00" ]]; then
+            echo "::error::Expected fare 2.00 but got $fare"
+            exit 1
+          fi
