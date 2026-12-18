@@ -28,7 +28,6 @@ import com.graphhopper.util.Helper;
 import com.graphhopper.util.TranslationMap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -81,13 +80,11 @@ class NewYearFareIT {
     }
 
     @Test
-    @Disabled("CR-fare: enable after fix")
     void dec26TransferCostsOneTicket() {
         assertNightFare(LocalDate.of(2026, 12, 26), "N2", 200);
     }
 
     @Test
-    @Disabled("CR-fare: enable after fix")
     void dec31LateTransferCostsTwoTickets() {
         assertNightFare(LocalDate.of(2026, 12, 31), "N3", 400);
     }
