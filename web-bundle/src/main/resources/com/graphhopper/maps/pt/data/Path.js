@@ -62,6 +62,10 @@ export default class Path {
     return this._isPossible;
   }
 
+  get fareCurrency() {
+    return this._fareCurrency;
+}
+
   constructor(apiPath) {
     this._validate(apiPath);
     this._initializeSimpleValues(apiPath);
@@ -80,6 +84,7 @@ export default class Path {
     this._departureTime = apiPath.legs[0].departure_time;
     this._arrivalTime = apiPath.legs[apiPath.legs.length - 1].arrival_time;
     this._fare = apiPath.fare;
+    this._fareCurrency = apiPath.fare_currency;
   }
 
   _initializeLegsAndTransfers(apiPath) {
