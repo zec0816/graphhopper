@@ -28,8 +28,8 @@ import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toList;
 
-public class Fares {
-    public static Optional<Amount> cheapestFare(Map<String, Map<String, Fare>> fares, Trip trip) {
+class Fares {
+    static Optional<Amount> cheapestFare(Map<String, Map<String, Fare>> fares, Trip trip) {
         return ticketsBruteForce(fares, trip)
                 .flatMap(tickets -> tickets.stream()
                         .map(ticket -> {
