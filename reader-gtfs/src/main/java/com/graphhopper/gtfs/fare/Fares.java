@@ -19,14 +19,11 @@
 package com.graphhopper.gtfs.fare;
 
 import com.conveyal.gtfs.model.Fare;
-import com.conveyal.gtfs.model.FareRule;
 
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static java.util.stream.Collectors.toList;
 
 class Fares {
     static Optional<Amount> cheapestFare(Map<String, Map<String, Fare>> fares, Trip trip) {
@@ -70,7 +67,7 @@ class Fares {
             List<List<FareAssignment>> result = new ArrayList<>();
             Trip.Segment segment = segments.get(0);
             List<List<FareAssignment>> tail = allFareAssignments(fares, segments.subList(1, segments.size()));
-            Collection<Fare> possibleFares = Fares.possibleFares(fares.get(segment.feed_id), segment);
+            Collection<Fare> possibleFares = FareRuleMatcher.possibleFares(fares.get(segment.feed_id), segment);
             for (Fare fare : possibleFares) {
                 for (List<FareAssignment> tailFareAssignments : tail) {
                     ArrayList<FareAssignment> fairAssignments = new ArrayList<>(tailFareAssignments);
@@ -82,23 +79,6 @@ class Fares {
             }
             return result;
         }
-    }
-
-    static Collection<Fare> possibleFares(Map<String, Fare> fares, Trip.Segment segment) {
-        return fares.values().stream().filter(fare -> applies(fare, segment)).collect(toList());
-    }
-
-    private static boolean applies(Fare fare, Trip.Segment segment) {
-        return fare.fare_rules.isEmpty() || sanitizeFareRules(fare.fare_rules).stream().anyMatch(rule -> rule.appliesTo(segment));
-    }
-
-    static List<SanitizedFareRule> sanitizeFareRules(List<FareRule> gtfsFareRules) {
-        // Make proper fare rule objects from the CSV-like FareRule
-        ArrayList<SanitizedFareRule> result = new ArrayList<>();
-        result.addAll(gtfsFareRules.stream().filter(rule -> rule.route_id != null).map(rule -> new RouteRule(rule.route_id)).collect(toList()));
-        result.addAll(gtfsFareRules.stream().filter(rule -> rule.origin_id != null && rule.destination_id != null).map(rule -> new OriginDestinationRule(rule.origin_id, rule.destination_id)).collect(toList()));
-        result.add(gtfsFareRules.stream().filter(rule -> rule.contains_id != null).map(rule -> rule.contains_id).collect(Collectors.collectingAndThen(toList(), ZoneRule::new)));
-        return result;
     }
 
 }
