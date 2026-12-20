@@ -143,7 +143,7 @@ public class FareTest {
         // ..and that still works for our trip..
         assumeTrue(
                 trip.segments.stream()
-                        .map(segment -> Fares.possibleFares(singleFare.get(segment.feed_id), segment))
+                        .map(segment -> FareRuleMatcher.possibleFares(singleFare.get(segment.feed_id), segment))
                         .noneMatch(Collection::isEmpty), "There is at least one fare for each segment");
         double priceWithOneOption = Fares.cheapestFare(singleFare, trip).get().getAmount().doubleValue();
 
@@ -158,7 +158,7 @@ public class FareTest {
     public void everySegmentHasAFare(Map<String, Map<String, Fare>> fares, Trip trip, String displayName) {
         assumeEachFeedHasAFare(fares);
         assertTrue(trip.segments.stream()
-                        .map(segment -> Fares.possibleFares(fares.get(segment.feed_id), segment))
+                        .map(segment -> FareRuleMatcher.possibleFares(fares.get(segment.feed_id), segment))
                         .noneMatch(Collection::isEmpty),
                 "There is at least one fare for each segment.");
     }
@@ -170,10 +170,10 @@ public class FareTest {
         fares.values().stream().flatMap(fs -> fs.values().stream()).forEach(fare ->
                 assumeTrue(0 == fare.fare_attribute.transfers, "No Transfers allowed."));
         trip.segments.stream()
-                .map(segment -> Fares.possibleFares(fares.get(segment.feed_id), segment))
+                .map(segment -> FareRuleMatcher.possibleFares(fares.get(segment.feed_id), segment))
                 .forEach(candidateFares -> assertEquals(1, candidateFares.size(), "Only one fare candidate per segment."));
         double totalFare = Fares.cheapestFare(fares, trip).get().getAmount().doubleValue();
-        double sumOfIndividualFares = trip.segments.stream().flatMap(segment -> Fares.possibleFares(fares.get(segment.feed_id), segment).stream()).mapToDouble(fare -> fare.fare_attribute.price).sum();
+        double sumOfIndividualFares = trip.segments.stream().flatMap(segment -> FareRuleMatcher.possibleFares(fares.get(segment.feed_id), segment).stream()).mapToDouble(fare -> fare.fare_attribute.price).sum();
         assertEquals(sumOfIndividualFares, totalFare, "Total fare is the sum of all individual fares.");
     }
 
