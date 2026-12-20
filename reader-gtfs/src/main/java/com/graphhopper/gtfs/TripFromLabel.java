@@ -27,8 +27,7 @@ import com.google.common.collect.Maps;
 import com.google.transit.realtime.GtfsRealtime;
 import com.graphhopper.ResponsePath;
 import com.graphhopper.Trip;
-import com.graphhopper.gtfs.fare.Amount;
-import com.graphhopper.gtfs.fare.Fares;
+import com.graphhopper.gtfs.fare.FareCalculator;
 import com.graphhopper.routing.InstructionsFromEdges;
 import com.graphhopper.routing.Path;
 import com.graphhopper.routing.ev.EncodedValueLookup;
@@ -163,33 +162,11 @@ class TripFromLabel {
                 .filter(l -> l instanceof Trip.PtLeg)
                 .filter(l -> !((Trip.PtLeg) l).isInSameVehicleAsPrevious)
                 .count() - 1);
-        getCheapestFare(gtfsStorage, path.getLegs()).ifPresent(amount -> {
+        new FareCalculator(gtfsStorage).cheapestFare(path.getLegs()).ifPresent(amount -> {
             path.setFare(amount.getAmount());
             path.setFareCurrency(amount.getCurrencyType());
         });
         return path;
-    }
-
-    public static Optional<Amount> getCheapestFare(GtfsStorage gtfsStorage, List<Trip.Leg> pathlegs) {
-        return pathlegs.stream()
-                .filter(leg -> leg instanceof Trip.PtLeg)
-                .map(leg -> (Trip.PtLeg) leg)
-                .findFirst().flatMap(firstPtLeg -> {
-                    com.graphhopper.gtfs.fare.Trip faresTrip = new com.graphhopper.gtfs.fare.Trip();
-                    Date firstPtDeparture = firstPtLeg.getDepartureTime();
-                    pathlegs.stream()
-                            .filter(leg -> leg instanceof Trip.PtLeg)
-                            .map(leg -> (Trip.PtLeg) leg)
-                            .map(ptLeg -> {
-                                final GTFSFeed gtfsFeed = gtfsStorage.getGtfsFeeds().get(ptLeg.feed_id);
-                                return new com.graphhopper.gtfs.fare.Trip.Segment(ptLeg.feed_id, ptLeg.route_id,
-                                        GtfsHelper.secondsBetween(firstPtDeparture, ptLeg.getDepartureTime()),
-                                        gtfsFeed.stops.get(ptLeg.stops.get(0).stop_id).zone_id, gtfsFeed.stops.get(ptLeg.stops.get(ptLeg.stops.size() - 1).stop_id).zone_id,
-                                        ptLeg.stops.stream().map(s -> gtfsFeed.stops.get(s.stop_id).zone_id).collect(Collectors.toSet()));
-                            })
-                            .forEach(faresTrip.segments::add);
-                    return Fares.cheapestFare(gtfsStorage.getFares(), faresTrip);
-                });
     }
 
     private static Map<String, List<PathDetail>> shift(Map<String, List<PathDetail>> pathDetailss, int previousPointsCount) {
